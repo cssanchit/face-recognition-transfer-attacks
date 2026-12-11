@@ -33,7 +33,7 @@ python experiments/generate_adversarial_examples.py \
 python tools/evaluate_facenet512.py \
   --input-csv /path/to/new-output/Facenet512_facesm_adv_paths.csv \
   --dataset-root /path/to/dataset_extractedfaces --output-csv /path/to/new-output/scores.csv
-python tools/summarize_mmia.py /path/to/new-output/scores.csv
+python tools/summarize_mmia.py /path/to/new-output/scores.csv --pairs-csv /path/to/pairs-20.csv
 ```
 
 The input CSV contains relative paths. Keep generated faces, original images, scores containing private paths and dataset links private. The local output is not included in this branch.

@@ -297,6 +297,12 @@ def mi_fgsm(model, x, tgt_emb, attack_type):
 
 def mmia_attack(model, x, tgt_emb, attack_type, samples=2, mask_fraction=0.5):
     """Face-verification adaptation of masked spatial/temporal momentum (MMIA)."""
+    if x.shape.rank != 4 or x.shape[0] != 1 or x.shape[1] is None or x.shape[2] is None:
+        raise ValueError('MMIA expects one image with known height and width')
+    if not isinstance(samples, int) or samples < 1:
+        raise ValueError('samples must be a positive integer')
+    if not 0 < mask_fraction <= 1:
+        raise ValueError('mask_fraction must be greater than 0 and at most 1')
     adv = tf.identity(x)
     momentum = tf.zeros_like(x)
     height, width = int(x.shape[1]), int(x.shape[2])

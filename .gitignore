@@ -8,7 +8,25 @@ adv_outputs/
 *.ipynb_checkpoints
 
 .venv/
-token.txt
+tokens/
+token*.txt
 .env
 *.pth
 *.pt
+
+# Private face data and pair manifests
+*LFW-VGGFace2-20-pairs-with-manifest*/
+*LFW-VGGFace2-20-pairs-with-manifest*.zip
+dataset_extractedfaces/
+*dataset_extractedfaces*.zip
+aligned_faces/
+lfw_pairs/
+vggface2_pairs/
+*pairs-20*.csv
+input_pairs.csv
+
+# Per-image results and private run artifacts
+*_adv_paths.csv
+*similarity_scores*.csv
+private_outputs/
+private/

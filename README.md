@@ -22,7 +22,12 @@ FaceSM is enabled by default in the command-line runner and `run_attack` API. Us
 
 ### Brief experimental results
 
-In the paper's evaluation, FaceSM improved breach rate by up to **10.48 percentage points**, with an average improvement of **6.27 percentage points across 19 valid surrogate–victim pairs**. The component ablation found a larger contribution from mirror fusion and an additional benefit from source separation. See the [result summaries](paper/results_summary/) for the reported aggregate measurements.
+The paper compares FaceSM with the conventional objective. Two tables group the same benchmark by different criteria.
+
+- **By method and goal.** The [method table](paper/results_summary/pairwise_split_summary.csv) has 18 rows covering nine methods and two goals. Each row averages over the eligible model pairs. The largest row-level increase in breach rate was **10.48 percentage points**.
+- **By model pair.** The [cross-model table](paper/results_summary/cross_model_transferability_analysis_with_attacker_victim_pairs.csv) has one row per eligible surrogate–victim model pair. The mean increase in breach rate across those 19 pairs was **6.27 percentage points**.
+
+The component ablation found a larger contribution from mirror fusion and an additional benefit from source separation. See the [result summaries](paper/results_summary/) for the reported aggregate measurements.
 
 For the full methodology, experimental setup, results, and analysis, please refer to our paper:
 
@@ -32,7 +37,7 @@ For the full methodology, experimental setup, results, and analysis, please refe
 >
 > **Accepted for presentation at ICISS 2026.**
 
-A public paper link and proceedings details will be added when available. The accompanying code and experimental material are in [`paper/`](paper/); see the [integration notes](docs/facesm.md) for setup details.
+The [ICISS 2026 proceedings](https://link.springer.com/book/9783032496164) link opens the full Springer LNCS volume. The accompanying code and experimental material are in [`paper/`](paper/). See the [integration notes](docs/facesm.md) for setup details.
 
 ### Run with FaceSM
 
@@ -59,7 +64,7 @@ This command uses FaceSM automatically. You can also specify `--objective facesm
 }
 ```
 
-Proceedings pages and DOI will be added when available. Please also cite the original papers for the attack backbones you use; contributor credits below are retained.
+This citation identifies the code repository. Please also cite the original papers for the methods you use. The catalog below lists the original authors and the contributors who adapted each method.
 
 ## Scope
 - CNN-oriented face-recognition attack adaptations
@@ -116,6 +121,9 @@ To avoid ambiguity, this repository distinguishes between:
 IDAA remains documented for attribution but is not runnable: its implementation function is absent from the supplied vanilla core. DYNAMIC_MORPH remains vanilla-only because it perturbs a mixed-image baseline instead of the original source.
 
 ## Quick start
+
+Keep private datasets and pair manifests outside the checkout. Store per-image results in a private folder or the ignored `outputs/` directory. Before opening a pull request, check the staged files for private paths, images and scores. Share only aggregate measurements publicly.
+
 Install dependencies:
 
 ```bash

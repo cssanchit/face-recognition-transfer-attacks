@@ -23,6 +23,7 @@ VICTIM_MODELS = ['Facenet512', 'ArcFace', 'GhostFaceNet', 'VGG-Face', 'IR152']
 ALL_ATTACKS = [
     'PGD',
     'MI_FGSM',
+    'MMIA',
     'TI_FGSM',
     'SI_NI_FGSM',
     'MI_ADMIX_DI_TI',
@@ -49,6 +50,7 @@ ALL_ATTACKS = [
 ATTACK_COLS = {
     'PGD': 'pgd_path',
     'MI_FGSM': 'mi_fgsm_path',
+    'MMIA': 'mmia_path',
     'TI_FGSM': 'ti_fgsm_path',
     'SI_NI_FGSM': 'si_ni_fgsm_path',
     'MI_ADMIX_DI_TI': 'mi_admix_di_ti_path',
@@ -289,6 +291,39 @@ def mi_fgsm(model, x, tgt_emb, attack_type):
         g = DECAY * g + grad
         adv = adv + alpha * tf.sign(g)
         adv = tf.clip_by_value(adv, x - EPSILON, x + EPSILON)
+        adv = tf.clip_by_value(adv, -1.0, 1.0)
+    return adv
+
+
+def mmia_attack(model, x, tgt_emb, attack_type, samples=2, mask_fraction=0.5):
+    """Face-verification adaptation of masked spatial/temporal momentum (MMIA)."""
+    if x.shape.rank != 4 or x.shape[0] != 1 or x.shape[1] is None or x.shape[2] is None:
+        raise ValueError('MMIA expects one image with known height and width')
+    if not isinstance(samples, int) or samples < 1:
+        raise ValueError('samples must be a positive integer')
+    if not 0 < mask_fraction <= 1:
+        raise ValueError('mask_fraction must be greater than 0 and at most 1')
+    adv = tf.identity(x)
+    momentum = tf.zeros_like(x)
+    height, width = int(x.shape[1]), int(x.shape[2])
+    k = max(1, int(height * width * mask_fraction))
+    for _ in range(NUM_ITER):
+        grads = []
+        for _ in range(samples):
+            with tf.GradientTape() as tape:
+                tape.watch(adv)
+                # Small random zero padding followed by resize back to input size.
+                pads = tf.random.uniform([4], 0, 5, dtype=tf.int32)
+                transformed = tf.pad(adv, [[0, 0], [pads[0], pads[1]], [pads[2], pads[3]], [0, 0]])
+                transformed = tf.image.resize(transformed, [height, width])
+                loss = verification_loss(model, compute_embedding(model, transformed), tgt_emb, attack_type)
+            grads.append(tape.gradient(loss, adv))
+        grad = tf.reduce_mean(tf.stack(grads), axis=0)
+        momentum = DECAY * momentum + grad / (tf.reduce_mean(tf.abs(grad)) + 1e-8)
+        magnitude = tf.reduce_sum(tf.abs(momentum), axis=-1)
+        indices = tf.math.top_k(tf.reshape(magnitude, [-1]), k=k, sorted=False).indices
+        mask = tf.reshape(tf.scatter_nd(indices[:, None], tf.ones([k], dtype=x.dtype), [height * width]), [1, height, width, 1])
+        adv = tf.clip_by_value(adv + (EPSILON / NUM_ITER) * tf.sign(momentum) * mask, x - EPSILON, x + EPSILON)
         adv = tf.clip_by_value(adv, -1.0, 1.0)
     return adv
 
@@ -1588,6 +1623,8 @@ def run_attack(attack_name: str, model, src, tgt, attack_type: str, input_size,
         return pgd_attack(model, src, tgt_emb, attack_type)
     if attack_name == 'MI_FGSM':
         return mi_fgsm(model, src, tgt_emb, attack_type)
+    if attack_name == 'MMIA':
+        return mmia_attack(model, src, tgt_emb, attack_type)
     if attack_name == 'TI_FGSM':
         return ti_fgsm(model, src, tgt_emb, attack_type)
     if attack_name == 'SI_NI_FGSM':
